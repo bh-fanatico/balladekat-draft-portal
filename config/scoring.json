@@ -1,0 +1,16 @@
+{
+  "source": "https://www.premierleague.com/en/news/2174909 (read 27 Dec 2026; the page does not mention Draft, so confirm against the Draft API)",
+  "positions": { "1": "GKP", "2": "DEF", "3": "MID", "4": "FWD" },
+  "minutes": { "under60": 1, "from60": 2 },
+  "goal": { "GKP": 10, "DEF": 6, "MID": 5, "FWD": 4 },
+  "assist": 3,
+  "cleanSheet": { "GKP": 4, "DEF": 4, "MID": 1, "FWD": 0 },
+  "goalsConceded": { "per": 2, "points": -1, "positions": ["GKP", "DEF"] },
+  "saves": { "per": 3, "points": 1 },
+  "penaltySaved": 5,
+  "penaltyMissed": -2,
+  "yellow": -1,
+  "red": -3,
+  "ownGoal": -2,
+  "defensiveContribution": { "points": 2, "threshold": { "DEF": 10, "MID": 12, "FWD": 12 } }
+}

@@ -1,0 +1,11 @@
+__pycache__/
+.DS_Store
+node_modules/
+# aldrig fotos eller kladder
+drafts/
+preview/
+uploads/
+*.jpg
+*.jpeg
+*.png
+*.heic

@@ -1,0 +1,56 @@
+name: Opdater siden
+
+# Henter nye point og lægger siden på GitHub Pages.
+# Går noget galt, stopper kørslen, og siden bliver stående med de seneste gemte tal.
+on:
+  schedule:
+    - cron: '23 7,11-22 * * *' # UTC: om morgenen og hver time mens der spilles kampe
+  workflow_dispatch: # knappen "Run workflow"
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: side
+  cancel-in-progress: false
+
+jobs:
+  side:
+    # mens repositoryet er privat, sker der ikke noget ved et push
+    if: github.event_name != 'push' || !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Hent point
+        if: github.event_name != 'push'
+        env:
+          LEAGUE_ID: ${{ secrets.LEAGUE_ID }}
+        run: node scripts/update.mjs
+      - name: Gem nye tal
+        if: github.event_name != 'push'
+        run: |
+          git add data site/data.json
+          if git diff --cached --quiet; then echo "Ingen nye tal"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Nye point"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v5

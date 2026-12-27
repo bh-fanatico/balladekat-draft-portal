@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balladekat</title>
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="only light">
+<meta name="claude:search" content="A scoreboard for a friends' fantasy football draft league. The league table with an animated cartoon face for each player, joke awards such as most bench points, and the winner and loser of each round. Three tabs on a phone, side by side on a computer. A menu picks the whole season or one round, and the table shows points beside expected points. In Danish, on a white page. Also: FPL Draft league table, mini-league dashboard.">
+<style>
+/* Type: --l headings, --m names and key text, --s labels, --n key numbers. Weights: 400 text, 700 names, 800 headings and numbers. */
+:root,:root[data-theme]{color-scheme:only light!important;scrollbar-gutter:stable;background:#fff;--ink:#231527;--soft:#584a5c;--line:#e6dfe7;--pale:#f3edf4;--sun:#ffd12e;--plum:#54234f;--hot:#d93a2b;--x:#0f5d75;--l:1.25rem;--m:1rem;--s:.8125rem;--n:1.25rem;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;color:var(--ink);min-height:100dvh;display:flex;flex-direction:column;font:400 var(--m)/1.3 Rubik,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,ol{margin:0;padding:0}ol{list-style:none}h2,h3{font-weight:800}b{font-weight:700}
+.in{width:100%;max-width:1080px;margin-inline:auto;padding-inline:max(10px,3vw - 6px)}
+#note{background:var(--hot);color:#fff;font-size:var(--s);padding-block:8px}
+h1{width:240px;margin:16px auto 8px}h1 svg{display:block;width:100%}
+/* Loading: only the title, in the middle of the screen. Its letters fill as things arrive, then it glides up to its real place, so the landing is exact. */
+h1{position:relative;z-index:4;transition:transform .85s cubic-bezier(.5,0,.15,1)}h1 g:last-child path{transition:stroke .25s,translate .35s cubic-bezier(.3,1.8,.5,1)}
+#tabs,main,footer,#sky,#note{transition:opacity .5s .6s,translate .6s .55s cubic-bezier(.2,.8,.2,1)}
+.load{overflow:hidden}.load :is(#tabs,main,footer,#sky,#note){opacity:0;visibility:hidden;translate:0 14px;transition:none}
+.load h1{transform:translateY(calc(50dvh - 45px)) scale(1.15);transition:none}.load h1 g:last-child path{stroke:#edf4f6;translate:0 3px}.load h1 g:last-child .on{stroke:#7fcbdc;translate:none}.load h1 g:last-child .next{animation:next 1s ease-in-out infinite alternate}
+@keyframes next{to{stroke:#bfe3ec}}
+#fail{position:fixed;inset:calc(50dvh + 62px) 0 auto;padding-inline:16px;text-align:center}#fail button{display:block;margin:14px auto 0;height:44px;padding-inline:22px;border-radius:22px;background:var(--sun);font-weight:800}
+button,summary{font:inherit;color:inherit;cursor:pointer}button{border:0;background:none;padding:0}button:disabled{opacity:.3;cursor:default}
+:is(button,summary):focus-visible{outline:3px solid var(--x);outline-offset:2px;border-radius:6px}
+
+/* narrow: the tabs are the headings, one panel at a time */
+/* a close group: equal side columns keep STATISTACS on the centre line, the gap is the same on both sides */
+#tabs{display:grid;grid-template-columns:1fr max-content 1fr;column-gap:clamp(14px,5.5vw,26px);width:max-content;max-width:100%;margin-inline:auto;padding:0}#t0{justify-self:end}#t2{justify-self:start}
+#tabs button{height:44px;font-weight:800;font-size:min(var(--m),4.9vw);white-space:nowrap;color:var(--soft);border-bottom:3px solid transparent}
+#tabs [aria-selected=true]{color:var(--ink);border-color:var(--sun)}
+main h2{display:none}section:not(.on){display:none}
+@media(min-width:860px){#tabs{display:none}main{display:grid;grid-template-columns:1.1fr 1fr;gap:32px 56px;margin-top:12px!important}main section,main h2{display:block!important}main h2{font-size:28px;line-height:1.1}#p2{grid-column:1/-1}.rw{display:grid;grid-template-columns:1.1fr 1fr;gap:56px}#players{margin:0!important;display:grid}}
+
+/* 20px of air above and below the picker. Its left edge and the right arrow stand exactly on the edges of the table: the yellow row, the lines and the cards share them. */
+.pick{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;height:44px;margin:20px 0 16px}#p2 .rw{padding-top:4px}
+.seg{display:flex;border-radius:22px;background:var(--pale)}.seg button{display:flex;align-items:center;gap:min(7px,1.7cqi);height:44px;padding-inline:min(16px,2.9cqi);border-radius:22px;font-size:min(var(--m),4.25cqi);font-weight:700;color:var(--soft);white-space:nowrap}.seg [aria-pressed=true]{background:var(--sun);color:var(--ink)}
+.seg .chev{width:min(12px,3cqi)}.chev{flex:none;width:12px;transition:transform .15s}[aria-expanded=true]>.chev,[open]>summary .chev{transform:rotate(180deg)}
+.step{flex:none;display:flex;gap:6px}.step button:disabled{opacity:1;color:#bfb3c1}.step button{flex:none;width:44px;height:44px;border-radius:50%;background:var(--pale);font-weight:800;font-size:var(--l);line-height:1}
+.menu{position:absolute;z-index:3;top:52px;left:0;width:min(100%,328px);padding:8px;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgb(35 21 39/.16)}
+.menu button{height:44px;border-radius:8px;background:var(--pale);font-weight:700}.menu [aria-pressed=true]{background:var(--sun);font-weight:800}
+
+/* The table scales with its own width (cqi), so a name always stays on one line. Every row has the same height, whatever is shown. */
+section{container-type:inline-size}
+/* A larger text size on the phone counts too, but only as far as the lines have room. */
+section>*{--l:min(1.25rem,7cqi);--m:min(1rem,4.9cqi);--s:min(.8125rem,4cqi);--n:min(1.25rem,6.6cqi)}
+/* Icons carry a 16% margin so they can sway without being cut. --f is the height of the head itself. */
+.hd{display:block;flex:none;height:calc(var(--f)*1.32)!important;width:auto!important;max-width:none;margin:calc(var(--f)*-.16)}
+#table :is(th,td):first-child{padding-left:6px}#table :is(th,td):last-child{padding-right:6px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;--h:clamp(50px,16cqi,60px)}
+th,td{padding:0;text-align:right}
+th{height:28px;font-weight:400;font-size:clamp(11px,3.7cqi,var(--s));color:var(--soft);white-space:nowrap}
+td.hold{--g:min(8px,1.8cqi)}th.hold{padding-left:calc(6px + var(--h)*.87 + 10px + min(8px,1.8cqi)*2)!important}.xp{width:clamp(50px,17cqi,110px)}.pt{width:clamp(56px,19cqi,118px)}
+td.xp{font-size:clamp(14px,4.5cqi,var(--m))}td.pt{font-size:clamp(17px,5.4cqi,var(--n));font-weight:800;line-height:1.1}
+.hold{text-align:left}
+td.hold{display:flex;align-items:center;gap:min(8px,1.8cqi);font-size:clamp(10px,min(4.2cqi,5.6cqi - 5.4px),min(var(--m),18px));font-weight:700;white-space:nowrap}
+tbody tr,td.hold{height:calc(var(--h) + 6px)}#table tr{background:linear-gradient(var(--line) 0 0) 50% 100%/100% 1px no-repeat}#table .r1{background:var(--sun)}
+.face{--f:calc(var(--h)*.94);position:relative;flex:none;display:flex;width:calc(var(--h)*.87)}.face>svg{height:var(--f);width:var(--f)}
+.r1 .face{--f:var(--h)}.r2 .face{--f:calc(var(--h)*.98)}.r3 .face{--f:calc(var(--h)*.96)}
+.nm{position:relative;display:block;width:max-content}.pen{position:absolute;left:0;bottom:-5px;width:100%;height:6px;overflow:visible}.pen path{fill:none;stroke-width:3;stroke-linecap:round;vector-effect:non-scaling-stroke}.r1 .pen path{stroke:#fff}.nm+small{margin-top:7px}
+.no{flex:none;width:12px;margin-left:-2px;font-size:12px;font-weight:400;text-align:center;opacity:.5}
+small{display:block;font-size:11px;line-height:1.1}.pt small{margin-top:2px;font-size:12px;font-weight:700}.up{color:#19733b}.down{color:var(--hot)}.r1 small{color:inherit}
+/* point at, press or tab to a head: it grins above its xPoints and sulks below */
+.face .re{position:absolute;top:0;left:0;opacity:0}.face:is(:active,:focus-visible) .re{opacity:1}.face:is(:active,:focus-visible) .hd:not(.re){opacity:0}
+@media(hover:hover){.face:hover .re{opacity:1}.face:hover .hd:not(.re){opacity:0}}
+.face:is(:hover,:active,:focus-visible) .re[data-m=glad]{animation:hop .7s ease-in-out infinite}.face:is(:hover,:active,:focus-visible) .re[data-m=sur]{animation:sulk 1.6s ease-in-out infinite}
+@keyframes hop{0%,100%{transform:rotate(-5deg)}50%{transform:translateY(-3px) rotate(5deg)}}@keyframes sulk{0%,100%{transform:rotate(-7deg)}50%{transform:translateY(2px) rotate(-3deg)}}
+/* last place looks up at the others */
+.last .face .hd:not(.re){transform:rotate(-16deg)}
+
+/* The five awards together are as tall as the table: nine rows of --h + 6 and its 28px heading */
+#cats details{border-bottom:1px solid var(--line)}#cats .row{--h:clamp(50px,16cqi,60px);height:calc((9*var(--h) + 77px)/5);grid-template-columns:auto minmax(0,1fr) auto 12px;padding:0 6px}
+#cats .slot{--f:clamp(56px,20cqi,84px)}#cats h3{font-size:clamp(14px,4.4cqi,var(--l));white-space:nowrap}#cats .row p{font-size:clamp(13px,4.2cqi,var(--m));margin-top:2px}#cats .v strong{font-size:clamp(20px,6.6cqi,28px)}.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto 12px;gap:12px;align-items:center;padding:7px 0;list-style:none}.row::-webkit-details-marker{display:none}
+/* One fixed slot for the face. Tied teams share it: one in front, the next peeks out, and they take turns pushing forward. */
+.slot{--f:46px;position:relative;display:block;width:calc(var(--f)*.87);height:var(--f)}.slot>span{position:absolute;inset:0;display:flex;z-index:0;opacity:0;transform:scale(.7);transition:transform .7s cubic-bezier(.3,1.7,.5,1),opacity .3s,z-index .35s}.slot svg{width:42px}
+.slot>.p0{z-index:3;opacity:1;transform:none}.tie>.p0{transform:scale(.94);transform-origin:0 50%}.tie>.p1{z-index:2;opacity:1;transform:translate(calc(var(--f)*.17),-6%) rotate(12deg) scale(.8)}.tie>.p2{z-index:1;opacity:1;transform:translate(calc(var(--f)*-.28),-10%) rotate(-14deg) scale(.74)}
+.pl{color:var(--ink)}.own{font-size:var(--s)}#players h3{font-size:var(--s);font-weight:400;color:var(--soft)}#players .pl{font-size:var(--m);font-weight:800}#players{margin-top:8px}#players .row{grid-template-columns:auto minmax(0,1fr) auto;padding-inline:6px;border-bottom:1px solid var(--line)}
+@container(max-width:310px){section .row{gap:6px}section .v,.own{font-size:12px}.step{gap:4px}#cats .slot{--f:50px}#cats h3{font-size:14.5px}.turn i{display:none}}
+.turn{display:block;white-space:nowrap}.turn>span:not(.on){display:none}@media(prefers-reduced-motion:reduce){.slot>span{transition:none}}
+h3{font-size:var(--m)}.turn i{font-style:normal}.row p{font-size:var(--s);color:var(--soft)}.v{text-align:right;font-size:var(--s);color:var(--soft)}strong small{display:inline;font-size:.68em;font-weight:700}.v{white-space:nowrap}.v strong{display:block;font-size:var(--n);line-height:1.1;font-weight:800;color:var(--ink)}
+.more{padding:2px 6px 16px;font-size:var(--s);background:#fff}.more>p{height:20px;line-height:20px;color:var(--soft);font-style:italic;opacity:.8;white-space:nowrap}.more>p.name{color:var(--ink);font-style:normal;font-weight:700;opacity:1}
+/* all nine on one line, best first; five and four where nine would be too small. A tap or a point shows the name in the line above. */
+.nine{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 0;margin-top:8px;--f:48px}@container(min-width:400px){.nine{grid-template-columns:repeat(9,1fr)}}
+.nine button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px}.nine b,.motw b{font-weight:800}.nine b{font-size:min(var(--s),14px);padding:1px 6px;border-radius:9px}.nine .top b{background:var(--sun);color:var(--ink)}
+.more :is(.nine,.motw):has(.sel) button:not(.sel){opacity:.35}
+.motw{--h:44px;--f:36px}.motw th{height:28px;font-size:var(--s)}.motw td{height:44px;border-top:1px solid var(--line)}.motw tr>:nth-child(-n+3){text-align:left}.motw tr>:nth-child(1){width:min(68px,16cqi)}.motw tr>:nth-child(2){width:52px}.motw tr>:nth-child(4){width:15cqi}.motw tr>:nth-child(5){width:18cqi;font-weight:700}.motw td:nth-child(3){font-size:min(var(--m),4.2cqi);font-weight:700;white-space:nowrap}.motw button{display:flex;align-items:center;width:44px;height:43px}
+
+.duel{display:grid;grid-template-columns:1fr 1fr;border-radius:12px;overflow:hidden;text-align:center}
+.duel>div{display:flex;flex-direction:column;align-items:center;padding:14px 6px 0;overflow:hidden}.win{background:var(--sun)}.lose{background:var(--plum);color:#fff}
+.duel p{font-size:var(--s)}.duel h3{font-size:clamp(11.5px,4.2cqi,min(var(--l),24px))}.duel h3{min-height:2.6em}.duel h3 span{display:block;white-space:nowrap}.duel strong{font-size:48px;line-height:1.1;font-weight:800;margin-top:auto}
+.heads{display:flex;justify-content:center;align-items:flex-end;gap:4%;width:100%;--f:clamp(120px,34cqi,170px);height:var(--f);margin:26px 0 -10px}.heads>span{position:relative;display:flex;justify-content:center;height:100%}.heads.n2>span{--f:clamp(91px,25.8cqi,129px);height:var(--f)}.heads.n3>span{--f:clamp(65px,18.4cqi,92px);height:var(--f)}
+.heads svg:not([class]){height:100%;width:auto;max-width:none}.crown{position:absolute;z-index:1;width:46%;bottom:91%;left:27%;animation:bob 2.4s ease-in-out infinite}.spoon{position:absolute;height:78%;right:-13%;bottom:4%;transform-origin:50% 100%;animation:wag 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-7px) rotate(4deg)}}@keyframes wag{0%,100%{transform:rotate(8deg)}50%{transform:rotate(20deg)}}
+dialog{width:min(92vw,360px);max-height:88vh;padding:0 18px 16px;border:0;border-radius:14px;color:inherit;overflow-y:auto}dialog::backdrop{background:rgb(35 21 39/.45)}
+.dh{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:14px 0 10px;background:#fff;--f:60px}.dh h2{flex:1;font-size:min(var(--l),calc(7.6vw - 12px));white-space:nowrap}#team .dh{gap:8px}.dh button{flex:none;width:44px;height:44px;border-radius:50%;background:var(--pale);font-weight:700}#team tbody tr{height:auto;border-top:1px solid var(--line)}#team table :is(th,td){padding:3px 0;height:auto;font-size:min(var(--s),4vw);text-align:right}#team table :is(th,td):first-child{text-align:left}#team table td:nth-child(3){font-weight:800}#team table td:nth-child(4){font-weight:700}#team table :is(th,td):nth-child(4){width:27%}
+footer{margin-top:auto!important;padding-block:14px 16px;display:flex;justify-content:flex-end}#help{width:44px;height:44px;border-radius:50%;background:var(--pale);font-weight:800;font-size:var(--l)}
+#how ul{margin:0;padding:0;list-style:none;line-height:1.4}#how li{margin-bottom:12px}#how li:last-child{margin:0}
+#sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}#sky img{position:absolute;left:0;top:0;object-fit:contain;opacity:.07;will-change:transform}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<script>document.documentElement.classList.add('load')</script>
+<div id="sky" aria-hidden="true"></div>
+<div id="fail" role="alert" hidden>Siden kunne ikke hentes.<button>Prøv igen</button></div>
+<p id="note" hidden><span class="in" style="display:block">Eksempeldata. Holdene og pointene er opdigtede.</span></p>
+<header class="in"><h1><svg viewBox="16 8 630 173" role="img" aria-label="BALLADEKAT DRAFT" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#1d4256" stroke-width="20"><path transform="translate(22 14) scale(1) rotate(-3 30 45)" d="M12 10L14 82M12 12L42 22L16 44L48 62L14 80"/><path transform="translate(84 18) scale(1) rotate(2 30 45)" d="M6 84L30 8L56 82M16 58L48 54"/><path transform="translate(150 14) scale(1) rotate(-2 30 45)" d="M14 8L10 80L46 74"/><path transform="translate(202 18) scale(1) rotate(3 30 45)" d="M14 8L10 80L46 74"/><path transform="translate(254 14) scale(1) rotate(-2 30 45)" d="M6 84L30 8L56 82M16 58L48 54"/><path transform="translate(320 18) scale(1) rotate(2 30 45)" d="M12 10L16 82L50 52L42 24L12 12"/><path transform="translate(384 14) scale(1) rotate(-3 30 45)" d="M46 12L14 10L10 80L48 78M12 44L40 42"/><path transform="translate(444 18) scale(1) rotate(2 30 45)" d="M12 8L14 84M46 10L14 48L50 82"/><path transform="translate(506 14) scale(1) rotate(-2 30 45)" d="M6 84L30 8L56 82M16 58L48 54"/><path transform="translate(572 18) scale(1) rotate(3 30 45)" d="M4 16L56 10M30 14L27 84"/><path transform="translate(232.8 122) scale(0.56) rotate(-3 30 45)" d="M12 10L16 82L50 52L42 24L12 12"/><path transform="translate(272.8 124.24) scale(0.56) rotate(2 30 45)" d="M14 84L12 10L46 26L14 48L50 82"/><path transform="translate(312.8 122) scale(0.56) rotate(-2 30 45)" d="M6 84L30 8L56 82M16 58L48 54"/><path transform="translate(352.8 124.24) scale(0.56) rotate(3 30 45)" d="M12 84L14 10L48 12M13 46L40 43"/><path transform="translate(392.8 122) scale(0.56) rotate(-2 30 45)" d="M4 16L56 10M30 14L27 84"/></g><g stroke="#7fcbdc" stroke-width="11"><path transform="translate(22 14) scale(1) rotate(-3 30 45)" d="M12 10L14 82M12 12L42 22L16 44L48 62L14 80"/><path transform="translate(84 18) scale(1) rotate(2 30 45)" d="M6 84L30 8L56 82M16 58L48 54"/><path transform="translate(150 14) scale(1) rotate(-2 30 45)" d="M14 8L10 80L46 74"/><path transform="translate(202 18) scale(1) rotate(3 30 45)" d="M14 8L10 80L46 74"/><path transform="translate(254 14) scale(1) rotate(-2 30 45)" d="M6 84L30 8L56 82M16 58L48 54"/><path transform="translate(320 18) scale(1) rotate(2 30 45)" d="M12 10L16 82L50 52L42 24L12 12"/><path transform="translate(384 14) scale(1) rotate(-3 30 45)" d="M46 12L14 10L10 80L48 78M12 44L40 42"/><path transform="translate(444 18) scale(1) rotate(2 30 45)" d="M12 8L14 84M46 10L14 48L50 82"/><path transform="translate(506 14) scale(1) rotate(-2 30 45)" d="M6 84L30 8L56 82M16 58L48 54"/><path transform="translate(572 18) scale(1) rotate(3 30 45)" d="M4 16L56 10M30 14L27 84"/><path transform="translate(232.8 122) scale(0.56) rotate(-3 30 45)" d="M12 10L16 82L50 52L42 24L12 12"/><path transform="translate(272.8 124.24) scale(0.56) rotate(2 30 45)" d="M14 84L12 10L46 26L14 48L50 82"/><path transform="translate(312.8 122) scale(0.56) rotate(-2 30 45)" d="M6 84L30 8L56 82M16 58L48 54"/><path transform="translate(352.8 124.24) scale(0.56) rotate(3 30 45)" d="M12 84L14 10L48 12M13 46L40 43"/><path transform="translate(392.8 122) scale(0.56) rotate(-2 30 45)" d="M4 16L56 10M30 14L27 84"/></g></svg></h1><div id="tabs" role="tablist"><button role="tab" id="t0" aria-controls="p0">TABELLEN</button><!-- Spelled this way on purpose. --><button role="tab" id="t1" aria-controls="p1">STATISTACS</button><button role="tab" id="t2" aria-controls="p2">RUNDEN</button></div></header>
+<main class="in">
+<section id="p0" aria-label="Tabellen"><h2>TABELLEN</h2><div class="pick"></div><table id="table"><thead><tr><th class="hold">Hold</th><th class="xp">xPoints</th><th class="pt">Point</th></tr></thead><tbody id="rows"></tbody></table></section>
+<section id="p1" aria-label="Statistacs"><h2>STATISTACS</h2><div class="pick"></div><div id="cats"></div></section>
+<section id="p2" aria-label="Runden"><h2>RUNDEN</h2><div class="pick"></div><div class="rw"><div class="duel" id="duel"></div><div id="players"></div></div></section>
+</main>
+<dialog id="team" aria-labelledby="tn"><div id="who" class="dh"></div><table><thead><tr><th>Runde</th><th>xPoints</th><th>Point</th><th aria-label="Forskel til xPoints"></th></tr></thead><tbody id="tr"></tbody></table></dialog>
+<footer class="in"><button id="help" aria-label="Sådan tælles der" title="Sådan tælles der">?</button></footer>
+<dialog id="how" aria-labelledby="hn"><div class="dh"><h2 id="hn">Sådan tælles der</h2><button aria-label="Luk">✕</button></div><ul>
+<li><b>xPoints</b> er de point, holdet burde have fået ud fra spillernes chancer.</li>
+<li><b>Grønt og rødt tal</b> viser, hvor langt holdet er over eller under sine xPoints.</li>
+<li><b>Tryk på et hoved</b> for at se holdets runder.</li>
+<li><b>Runder i gang</b> tæller først med i STATISTACS, når de er slut.</li></ul></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),all=q=>[...document.querySelectorAll(q)],esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const crown='<svg class="crown" viewBox="0 0 120 80" aria-hidden="true"><path d="M12 70L6 16L36 40L58 6L82 38L114 14L106 70Q60 80 12 70Z" fill="#ff5a3c" stroke="#2a2320" stroke-width="6" stroke-linejoin="round"/><circle cx="59" cy="54" r="7" fill="#fff"/><circle cx="32" cy="55" r="5" fill="#ffd12e"/><circle cx="87" cy="55" r="5" fill="#ffd12e"/></svg>';
+const spoon='<svg class="spoon" viewBox="0 0 60 200" aria-hidden="true"><path d="M24 78L20 188Q30 198 40 188L36 78Z" fill="#c98a4b" stroke="#2a2320" stroke-width="5" stroke-linejoin="round"/><ellipse cx="30" cy="44" rx="25" ry="38" fill="#dca263" stroke="#2a2320" stroke-width="5"/><ellipse cx="30" cy="46" rx="14" ry="25" fill="#b87a3d"/></svg>';
+const icon='<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="17" r="8"/><path d="M6 44a16 15 0 0 1 32 0z"/></svg>';
+const chev=`<svg class="chev" viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// key, name, what it counts, unit after the number (gange = times), text under it, show sign. Pairs are [season, one round].
+const cats=[['konge','Rundens Konge',['Antal rundesejre','Point i runden'],['gange','P'],['vundet runden','højest i runden'],0],['tyveri','Tyveri',['Point over eller under xPoints'],['P'],[],1],['bundskraber','Bundskraber',['Antal runder på sidstepladsen','Point i runden, færrest først'],['gange','P'],['sidst i runden','lavest i runden'],0],['motw','Man of the Week'],['idiot','Idiot',['Point på bænken'],['P'],['på bænken'],0]];
+for(const e of [$('team'),$('how')])e.onclick=x=>{if(x.target===e||x.target.closest('.dh button'))e.close()};
+$('help').onclick=()=>$('how').showModal();
+// tabs
+const tab=n=>[0,1,2].forEach(j=>{$('t'+j).setAttribute('aria-selected',j===n);$('t'+j).tabIndex=j===n?0:-1;$('p'+j).classList.toggle('on',j===n)});
+[0,1,2].forEach(j=>{$('t'+j).onclick=()=>tab(j);$('t'+j).onkeydown=e=>{const k={ArrowRight:1,ArrowLeft:2}[e.key];if(k){const n=(j+k)%3;tab(n);$('t'+n).focus()}}});tab(0);
+// The drawings, by team. Every mode (still, up, win, glad, sur) becomes a picture of its own: browsers let all copies of one address share
+// one clock and one mode, so icon.svg and icon.svg#still on the same page would keep restarting each other.
+const art={},made={},face=(id,mode='')=>made[id+mode]??='data:image/svg+xml,'+encodeURIComponent(mode?art[id].replaceAll('#'+mode+':target','#'+mode):art[id]);
+const page=d=>{
+  const name=Object.fromEntries(d.managers.map(m=>[m.id,esc(m.name)])),icons=new Set(d.managers.filter(m=>m.icon).map(m=>m.id)),latest=d.rounds.length-1,done=d.rounds.filter(r=>!r.provisional);
+  let at=-1,seen=latest,openCat=''; // at: the chosen round, -1 for the season; seen: the round last chosen
+  const num=(v,sign)=>v.toLocaleString('da-DK',{signDisplay:sign?'exceptZero':'auto'}).replace('-','−'),dec=v=>v.toFixed(1).replace('.',','),gap=v=>v.toLocaleString('da-DK',{signDisplay:'exceptZero',minimumFractionDigits:1}).replace('-','−');
+  const head=(id,mode)=>icons.has(id)?`<img class="hd" data-m="${mode||''}" src="${face(id,mode)}" alt="">`:icon;
+  const pts=(i,id)=>d.rounds[i].scores.find(s=>s.id===id),sum=(i,id,k)=>d.rounds.slice(0,i+1).reduce((n,_,j)=>n+pts(j,id)[k],0);
+  $('note').hidden=!d.sample;
+  // One finished or running round, in the same shape as the season table and categories.
+  const roundView=i=>{const r=d.rounds[i],by=f=>r.scores.map(s=>({id:s.id,value:Math.round(f(s)*10)/10})).sort((a,b)=>b.value-a.value);
+    return {table:[...r.scores].sort((a,b)=>b.pts-a.pts||b.xpts-a.xpts).map((s,_,l)=>({id:s.id,rank:l.filter(o=>o.pts>s.pts).length+1,round:s.pts,total:sum(i,s.id,'pts')})),
+      categories:{konge:by(s=>s.pts),tyveri:by(s=>s.pts-s.xpts),bundskraber:by(s=>s.pts).reverse(),idiot:by(s=>s.bench)}}};
+  // The round picker sits under every heading and shares one choice: the whole season or one round. The right arrow goes from the newest round to the season.
+  // The last heading is always about one round, so there the season can't be picked and the round last chosen (or the newest) is shown.
+  const all38=Array.from({length:Math.max(38,Number(d.rounds[latest].gw))},(_,k)=>k+1),find=gw=>d.rounds.findIndex(r=>Number(r.gw)===gw);
+  const picks=all('.pick').map((box,n)=>{
+    box.innerHTML=`<div class="seg"><button class="whole"${n===2?' disabled':''}>Hele sæsonen</button><button class="open" aria-expanded="false"><span></span>${chev}</button></div><span class="step"><button aria-label="Forrige runde">‹</button><button aria-label="Næste runde">›</button></span><div class="menu" role="group" aria-label="Vælg runde" hidden>${all38.map(gw=>`<button data-i="${find(gw)}" aria-label="Runde ${gw}"${find(gw)<0?' disabled':''}>${gw}</button>`).join('')}</div>`;
+    const whole=box.querySelector('.whole'),open=box.querySelector('.open'),menu=box.querySelector('.menu'),[back,fwd]=box.querySelectorAll('.step button'),show=on=>{menu.hidden=!on;open.setAttribute('aria-expanded',on)};
+    const season=()=>at<0&&n<2;
+    whole.onclick=()=>{show(false);go(-1)};open.onclick=()=>season()?go(seen):show(menu.hidden);
+    back.onclick=()=>{show(false);go(season()?seen:seen-1)};fwd.onclick=()=>{show(false);go(seen<latest?seen+1:-1)};
+    menu.onclick=e=>{const b=e.target.closest('button');if(b){go(+b.dataset.i);show(false);open.focus()}};
+    addEventListener('click',e=>{if(!box.contains(e.target))show(false)});addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){show(false);open.focus()}});
+    return ()=>{const s=season();open.firstChild.textContent='Runde '+Number(d.rounds[seen].gw);whole.setAttribute('aria-pressed',s);open.setAttribute('aria-pressed',!s);back.disabled=!s&&seen===0;fwd.disabled=s||n===2&&seen===latest;fwd.setAttribute('aria-label',seen===latest?'Hele sæsonen':'Næste runde');
+      [...menu.children].forEach(b=>b.setAttribute('aria-pressed',!s&&+b.dataset.i===seen))}});
+  // a pen stroke under every name, in a colour from that team's own head; three hands, so they don't look stamped
+  const ink={7:'#e58a2c',3:'#f0a04b',8:'#a9b6bd',4:'#c98f83',5:'#f0a79a',1:'#b99a80',9:'#d6ae6c',6:'#e0c069',2:'#6bb99c'},pen=id=>{const k=Number(id)%3,[a,b,c,e]=[[2,5,3,4],[3,2,5,3],[4,3,2,5]][k];return `<svg class="pen" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><path d="M1 ${a}Q25 ${b} 50 ${c}T99 ${e}" stroke="${ink[id]??'#cfc4d1'}"/></svg>`};
+  const drawTable=(view,i,season)=>{const key=season?'total':'round',low=view.table.at(-1)[key];
+    // where every team stands now, also in the middle of a slide
+    const before=new Map([...$('rows').children].map(tr=>{const f=tr.querySelector('.face');return [f.dataset.id,{top:tr.cells[0].getBoundingClientRect().top,size:f.offsetHeight,imgs:[...f.querySelectorAll('img')]}]}));
+    $('rows').innerHTML=view.table.map(t=>{const last=t[key]===low,x=season?sum(i,t.id,'xpts'):pts(i,t.id).xpts,diff=Math.round((t[key]-x)*10)/10,mood=diff<0?'sur':'glad';
+      return `<tr class="r${t.rank}${last?' last':''}"><td class="hold"><button class="face" data-id="${Number(t.id)}" data-mood="${mood}" aria-label="${name[t.id]}, nummer ${t.rank}. Vis alle runder">${head(t.id,t.rank===1?'win':last?'up':t.rank>3?'still':'')}${icons.has(t.id)?head(t.id,mood).replace('"hd"','"hd re"'):''}</button><span class="no">${t.rank}</span><span><span class="nm">${name[t.id]}${pen(t.id)}</span>${t.moved?`<small class="${t.moved>0?'up':'down'}" aria-label="${t.moved>0?'op':'ned'} ${Math.abs(t.moved)}">${t.moved>0?'▲':'▼'} ${Math.abs(t.moved)}</small>`:''}</span></td><td class="xp">${dec(x)}</td><td class="pt">${t[key]}<small class="${diff<0?'down':'up'}">${gap(diff)}</small></td></tr>`}).join('');
+    // slide from the old place to the new one; the rows themselves are already in the right order
+    if(!before.size)return;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const now=[...$('rows').children].map(tr=>{const f=tr.querySelector('.face');return {tr,f,old:before.get(f.dataset.id),top:tr.cells[0].getBoundingClientRect().top,size:f.offsetHeight}});
+    for(const {tr,f,old,top,size} of now){if(!old)continue;
+      f.querySelectorAll('img').forEach(im=>{const o=old.imgs.find(x=>x.getAttribute('src')===im.getAttribute('src'));if(o)im.replaceWith(o)}); // same drawing, no flicker
+      const dy=old.top-top;if(calm||!size)continue;const how={duration:550,easing:'cubic-bezier(.25,.9,.3,1)'};
+      if(Math.abs(dy)>1)for(const td of tr.cells)td.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],how);
+      if(old.size&&old.size!==size)f.animate([{transform:`scale(${old.size/size})`,transformOrigin:'0 50%'},{transform:'none',transformOrigin:'0 50%'}],how)}};
+  const under=v=>v<0?'under xPoints':'over xPoints';
+  // one face slot and one text place, shared when several tie; lines[] is what to write for each
+  const slot=ids=>`<span class="slot${ids.length>1?' tie':''}">${ids.map((x,j)=>`<span class="p${j}">${head(x)}</span>`).join('')}</span>`;
+  const turn=(lines,label=lines,more='<i> · delt</i>')=>lines.length>1?`<span class="turn" role="img" aria-label="${label.join(' og ')}">${lines.map((x,j)=>`<span${j?'':' class="on"'}>${x}${more}</span>`).join('')}</span>`:lines[0];
+  // who did it, and which team owns him
+  const owned=(q,extra='')=>`<b class="pl">${esc(q.player)}</b>${extra}<br><span class="own">hos ${name[q.id]}</span>`,wanted=q=>'forventet '+dec(q.pts-q.diff);
+  const drawPlayers=r=>{$('players').innerHTML=[['Man of the Round','hero',()=>'flest i runden'],['Bitch of the Round','flop',wanted],['Dyrest på bænken','bench',()=>'smidt på bænken']].map(([t,k,u])=>{const l=r.players?.[k];if(!l?.length)return '';
+    return `<div class="row">${slot(l.map(q=>q.id))}<div><h3>${t}</h3><p>${turn(l.map(q=>owned(q)),l.map(q=>`${esc(q.player)} hos ${name[q.id]}`))}</p></div><span class="v"><strong>${num(l[0].pts)} <small>P</small></strong>${u(l[0])}</span></div>`}).join('')};
+  const drawCats=(view,r,season)=>{
+    $('cats').innerHTML=cats.map(([k,t,what,unit,sub,sign])=>{let ids,who,v,u,more;
+      if(k==='motw'){const m=(season?done.at(-1):r)?.motw;if(!m)return '';
+        ids=[m.id];who=owned(m,season?`, runde ${Number(done.at(-1).gw)}`:'');v=num(m.pts)+' P';u=wanted(m);
+        more=`<p>Slog sine xPoints med mest i runden</p><table class="motw"><thead><tr><th>Runde</th><th></th><th>Spiller</th><th>Point</th><th aria-label="Forskel til xPoints"></th></tr></thead><tbody>${(season?done.filter(q=>q.motw).reverse():[r]).map(q=>`<tr><td>${Number(q.gw)}</td><td><button data-n="${name[q.motw.id]}" aria-label="${name[q.motw.id]}">${head(q.motw.id,'still')}</button></td><td>${esc(q.motw.player)}</td><td><b>${q.motw.pts}</b></td><td class="${q.motw.diff<0?'down':'up'}">${gap(q.motw.diff)}</td></tr>`).join('')}</tbody></table>`}
+      else{const l=view.categories[k],top=l.filter(x=>x.value===l[0].value);if(!l.length||season&&!done.length)return '';const n=season?0:1;
+        ids=top.map(x=>x.id);who=turn(ids.map(x=>name[x]),undefined,'<br>delt plads');const w=unit[n]??unit[0],val=x=>num(x,sign)+' '+(w==='gange'&&x===1?'gang':w);v=val(l[0].value);u=sub[n]??sub[0]??under(l[0].value);
+        more=`<p>${what[n]??what[0]}</p><div class="nine">${l.map(x=>`<button data-n="${name[x.id]}" aria-label="${name[x.id]}: ${val(x.value)}"${x.value===l[0].value?' class="top"':''}>${head(x.id,'still')}<b${sign?` class="${x.value<0?'down':'up'}"`:''}>${sign?gap(x.value):num(x.value)}</b></button>`).join('')}</div>`}
+      return `<details name="cat" data-k="${k}"${k===openCat?' open':''}><summary class="row">${slot(ids)}<div><h3>${t}</h3><p>${who}</p></div><span class="v"><strong>${v.replace(/ (.*)/,' <small>$1</small>')}</strong>${u}</span>${chev}</summary><div class="more">${more}</div></details>`}).join('');
+    all('#cats details').forEach(e=>e.ontoggle=()=>{if(e.open)openCat=e.dataset.k;else if(openCat===e.dataset.k)openCat=''})};
+  // the name behind a head takes the place of the explanation, so nothing moves
+  const says=(b,box)=>{const p=box.firstElementChild;p.dataset.t??=p.textContent;p.textContent=b?b.dataset.n:p.dataset.t;p.classList.toggle('name',!!b)};
+  const chosen=box=>box.querySelector('.sel');
+  $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const box=b.closest('.more'),old=chosen(box);old?.classList.remove('sel');if(old!==b)b.classList.add('sel');says(chosen(box),box)});
+  $('cats').addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const box=e.target.closest('.more');if(box)says(e.target.closest('[data-n]')||chosen(box),box)});
+  $('cats').addEventListener('pointerout',e=>{const box=e.target.closest('.more');if(e.pointerType==='mouse'&&box&&!box.contains(e.relatedTarget))says(chosen(box),box)});
+  // tied teams swap places; the text never moves
+  setInterval(()=>{if(document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+    all('.tie').forEach(box=>{const f=[...box.children],n=f.length,k=f.findIndex(x=>x.className==='p0');f.forEach((x,j)=>x.className='p'+(j-k-1+2*n)%n);
+      [...box.parentElement.querySelectorAll('.turn>span')].forEach((x,j)=>x.className=j===(k+1)%n?'on':'')})},3500);
+  const half=(cls,label,list,up)=>`<div class="${cls}"><p>${label}</p><h3>${list.map(s=>`<span>${name[s.id]}</span>`).join('')}</h3><strong>${list[0].pts}<small> P</small></strong><div class="heads n${Math.min(list.length,3)}">${list.map(s=>`<span>${up?crown:spoon}${head(s.id)}</span>`).join('')}</div></div>`;
+  const draw=()=>{const season=at<0,i=season?latest:at,r=d.rounds[i],view=season?d:roundView(i);
+    picks.forEach(f=>f());drawTable(view,i,season);drawCats(view,r,season);
+    const one=d.rounds[seen],p=one.provisional;drawPlayers(one);
+    const s=one.scores.map(x=>x.pts),hi=Math.max(...s),lo=Math.min(...s);
+    $('duel').innerHTML=half('win',p?'Fører lige nu':'Vinder',one.scores.filter(x=>x.pts===hi),1)+half('lose',p?'Sidst lige nu':'Taber',one.scores.filter(x=>x.pts===lo),0)};
+  // the address keeps the chosen round (#runde-5), so a round can be shared
+  const go=i=>{at=i;if(i>=0)seen=i;try{history.replaceState(null,'',i<0?'#saeson':'#runde-'+d.rounds[i].gw)}catch{}draw()};
+  const fromHash=()=>{at=d.rounds.findIndex(r=>'#runde-'+r.gw===location.hash);if(at>=0)seen=at;draw()};
+  // tap a head: that team's rounds, newest first
+  $('rows').onclick=e=>{const b=e.target.closest('.face');if(!b)return;const id=+b.dataset.id;
+    $('who').innerHTML=`${head(id,b.dataset.mood)}<h2 id="tn">${name[id]}</h2><button aria-label="Luk">✕</button>`;
+    $('tr').innerHTML=d.rounds.map(r=>{const s=r.scores.find(x=>x.id===id),diff=Math.round((s.pts-s.xpts)*10)/10;return `<tr><td>${r.gw}</td><td>${dec(s.xpts)}</td><td>${s.pts}</td><td class="${diff<0?'down':'up'}">${gap(diff)}</td></tr>`}).reverse().join('');$('team').showModal();$('team').scrollTop=0};
+  // the faint background: heads drift every way, knock into each other and bounce off. Positions are plain numbers, moved 30 times a second,
+  // and the browser stops it by itself when the page is hidden.
+  const sky=$('sky'),calm=matchMedia('(prefers-reduced-motion:reduce)'),rnd=(a,b)=>a+Math.random()*(b-a),any=l=>l[Math.floor(Math.random()*l.length)],way=()=>any([-1,1]);
+  const ball='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-54 -54 108 108"><g stroke="#231527" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><circle r="50" fill="#fff"/><path d="M0-17L16-5L10 14H-10L-16-5Z" fill="#231527"/><path d="M0-17V-34M16-5L33-11M10 14L20 28M-10 14L-20 28M-16-5L-33-11" fill="none"/><path d="M-13-48L0-34L13-48M41-28L33-11L49 6M36 34L20 28L10 49M-36 34L-20 28L-10 49M-41-28L-33-11L-49 6" fill="#231527"/></g></svg>');
+  const bodies=[],add=(src,size,r,o)=>{const e=new Image();e.src=src;e.alt='';e.style.width=e.style.height=size+'px';sky.append(e);const b={e,size,r,m:r*r,a:0,w:0,...o};bodies.push(b);return b};
+  const place=b=>{b.e.style.transform=`translate3d(${(b.x-b.size/2).toFixed(1)}px,${(b.y-b.size/2).toFixed(1)}px,0) rotate(${b.a.toFixed(1)}deg)`};
+  let W=innerWidth,H=innerHeight;
+  const fillSky=()=>{const n=W<480?10:W<860?14:20,ids=[...icons];if(!ids.length)return;
+    for(let k=bodies.length;k<n;k++){const size=(W<480?74:108)*rnd(.8,1.15),dir=rnd(0,2*Math.PI),v=rnd(12,26);let x,y,t=0;
+      do{x=rnd(0,W);y=rnd(0,H)}while(t++<30&&bodies.some(b=>Math.hypot(b.x-x,b.y-y)<b.r+size*.34));
+      place(add(face(ids[k%ids.length],'still'),size,size*.34,{x,y,vx:Math.cos(dir)*v,vy:Math.sin(dir)*v,a:rnd(-25,25)}))}
+    bodies.splice(n).forEach(b=>b.e.remove())};
+  fillSky();addEventListener('resize',()=>{W=innerWidth;H=innerHeight;fillSky();bodies.forEach(b=>{b.x=Math.min(b.x,W);b.y=Math.min(b.y,H);place(b)})});
+  const move=dt=>{for(const b of bodies){b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=b.w*dt;if(b.a>180)b.a-=360;if(b.a<-180)b.a+=360;
+      b.w+=(-.12*b.a-.3*b.w)*dt; // slowly turns upright again
+      if(b.guest)continue;const v=Math.hypot(b.vx,b.vy)||1,want=v<12?12:v>26?26:v,f=1+(want/v-1)*Math.min(1,dt);b.vx*=f;b.vy*=f;
+      if(b.x<0)b.vx=Math.abs(b.vx);if(b.x>W)b.vx=-Math.abs(b.vx);if(b.y<0)b.vy=Math.abs(b.vy);if(b.y>H)b.vy=-Math.abs(b.vy)}
+    for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){const p=bodies[i],q=bodies[j],dx=q.x-p.x,dy=q.y-p.y,far=Math.hypot(dx,dy)||1,over=p.r+q.r-far;if(over<=0)continue;
+      const nx=dx/far,ny=dy/far,hit=(p.vx-q.vx)*nx+(p.vy-q.vy)*ny,sum=p.m+q.m,push=Math.min(over,40*dt);
+      p.x-=nx*push*q.m/sum;p.y-=ny*push*q.m/sum;q.x+=nx*push*p.m/sum;q.y+=ny*push*p.m/sum;if(hit<=0)continue;
+      const k=1.95*hit/sum;p.vx-=k*q.m*nx;p.vy-=k*q.m*ny;q.vx+=k*p.m*nx;q.vy+=k*p.m*ny;const spin=Math.min(45,hit*1.4);p.w-=spin*way();q.w+=spin*way()}
+    for(const b of [...bodies])if(b.guest&&(b.x<-90||b.x>W+90||b.y<-90||b.y>H+90)){b.e.remove();bodies.splice(bodies.indexOf(b),1)}};
+  let last=0,event=rnd(9,16);const tick=t=>{requestAnimationFrame(tick);const dt=(t-last)/1000;if(dt<.03||calm.matches)return;last=t;move(Math.min(dt,.06));bodies.forEach(place);
+    // now and then a football rolls through, or a head takes a whole turn
+    if((event-=Math.min(dt,.06))<0){event=rnd(12,24);if(Math.random()<.5){const d=way();add(ball,W<480?40:54,W<480?19:25,{guest:true,x:d>0?-60:W+60,y:rnd(.15,.85)*H,vx:d*48,vy:rnd(-10,10),w:d*200})}else{const b=any(bodies);b.w+=way()*190}}};
+  requestAnimationFrame(tick);
+  addEventListener('hashchange',fromHash);fromHash();
+};
+// Everything must be here before the page shows: the numbers, the faces and the font. The letters of the title count along.
+const root=document.documentElement,wait=t=>new Promise(r=>setTimeout(r,t)),within=(p,t)=>Promise.race([p,wait(t).then(()=>{throw 'timeout'})]);
+const letters=[...document.querySelectorAll('h1 g:last-child path')];
+const picture=src=>{const i=new Image();i.src=src;return i.decode()};
+const font=()=>new Promise((ok,no)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,400;0,700;0,800;1,400&display=swap';l.onload=ok;l.onerror=no;document.head.append(l)})
+  .then(()=>Promise.all(['400','700','800','italic 400'].map(w=>document.fonts.load(w+' 16px Rubik','Aæøå1'))));
+let fontReady;
+const load=async()=>{$('fail').hidden=true;letters.forEach(l=>l.removeAttribute('class'));
+  let have=0,shown=0,stop=false;const step=n=>{have+=n};
+  // at least 40 ms a letter, so a quick load is still seen
+  const fill=(async()=>{while(shown<letters.length&&!stop){if(shown<Math.floor(have*letters.length+.001)){letters[shown].setAttribute('class','on');shown++;await wait(40)}else{letters[shown].setAttribute('class','next');await wait(30)}}})();
+  try{
+    // a missing font never keeps the page away: after 5 seconds the system font is used
+    fontReady??=within(font(),5000).catch(()=>{});const f=fontReady.then(()=>step(.2));
+    const r=await within(fetch('data.json',{cache:'no-cache'}),15000);if(!r.ok)throw r.status;const d=await within(r.json(),15000);step(.2);
+    const faces=d.managers.filter(m=>m.icon);await within(Promise.all(faces.map(m=>fetch(`icons/${Number(m.id)}.svg`).then(r=>{if(!r.ok)throw r.status;return r.text()}).then(t=>{art[m.id]=t;return picture(face(m.id))}).then(()=>step(.5/faces.length)))),15000);await f;
+    page(d);await within(Promise.all(all('main img').map(i=>i.decode().catch(()=>{}))),5000).catch(()=>{});have=1;await fill;await wait(180);
+    if(matchMedia('(prefers-reduced-motion:reduce)').matches){const b=document.body;await b.animate({opacity:[1,0]},{duration:200,fill:'forwards'}).finished;root.classList.remove('load');b.getAnimations().forEach(a=>a.cancel());b.animate({opacity:[0,1]},300)}
+    else root.classList.remove('load');
+  }catch(e){stop=true;console.error(e);letters.forEach(l=>l.classList.remove('next'));$('fail').hidden=false}};
+$('fail').querySelector('button').onclick=load;load();
+}
+</script></body></html>
